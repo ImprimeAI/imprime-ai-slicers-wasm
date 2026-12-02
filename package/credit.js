@@ -84,6 +84,9 @@
   h.textContent = t.name;
   box.appendChild(h);
   t.lines.forEach(function (s) { var p = document.createElement('p'); p.textContent = s; box.appendChild(p); });
+  var hostLine = document.createElement('p');
+  hostLine.textContent = 'Hosted by ImprimeAI (based on boolean3d/slicers.wasm, GNU AGPL-3.0).';
+  box.appendChild(hostLine);
   var bar = document.createElement('div'); bar.className = 'bar';
   var fill = document.createElement('div'); fill.className = 'fill'; bar.appendChild(fill);
   var state = document.createElement('div'); state.className = 'state'; state.textContent = 'Downloading…';

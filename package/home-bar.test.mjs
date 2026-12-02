@@ -76,11 +76,11 @@ const press = (p) => {
   for (const f of home.listeners.click || []) f(e);
   return { e, home };
 };
-const ADDRESS = 'https://slicers.boolean3d.com/bambu/2.08.02.61-b59/?project=abc';
+const ADDRESS = 'https://slicers.imprimeai.shop/bambu/2.08.02.61-b59/?project=abc';
 
 test('came from the site: the house goes back, stepping over what the program added to the history', () => {
   const p = page(ADDRESS);
-  p.tab.set('b3d-from', 'https://boolean3d.com/');   // the forwarding page's note (package.mjs FWD_NOTE)
+  p.tab.set('b3d-from', 'https://slicers.imprimeai.shop/');   // same-origin forwarding page's note (package.mjs FWD_NOTE)
   p.tab.set('b3d-arrived', '3');
   p.window.history.length = 5;   // two entries added here since (web views)
   const { e } = press(p);
@@ -89,7 +89,7 @@ test('came from the site: the house goes back, stepping over what the program ad
 });
 
 test('came from somewhere else, or from a bookmark: the link to Home', () => {
-  for (const [from, arrived] of [['https://www.google.com/', '2'], ['', ''], ['https://boolean3d.com/', '']]) {
+  for (const [from, arrived] of [['https://www.google.com/', '2'], ['', ''], ['https://slicers.imprimeai.shop/', '']]) {
     const p = page(ADDRESS);
     if (from) p.tab.set('b3d-from', from);
     if (arrived) p.tab.set('b3d-arrived', arrived);
@@ -97,8 +97,18 @@ test('came from somewhere else, or from a bookmark: the link to Home', () => {
     const { e, home } = press(p);
     assert.equal(e.defaultPrevented, false, `the link, from "${from}"`);
     assert.deepEqual(p.went, []);
-    assert.equal(home.href, 'https://boolean3d.com/');
+    assert.equal(home.href, 'https://slicers.imprimeai.shop/');
   }
+});
+
+test('embedded inside an iframe: hides the Home corner link while keeping fullscreen', () => {
+  const p = page('https://imprimeai.shop/slicer/desktop/bambu/2.09.02.62-1/');
+  p.window.top = {};
+  vm.runInNewContext(fs.readFileSync(HERE + 'home-bar.js', 'utf8'), p.window);
+  const home = p.all().find((n) => n.tagName === 'A');
+  assert.equal(home.style.display, 'none');
+  const tools = p.all().filter((n) => n.tagName === 'BUTTON').map((n) => n.getAttribute('data-testid'));
+  assert.ok(tools.includes('b3d-bar-fullscreen'));
 });
 
 test('the forwarding page writes down where the tab came from before it forwards', () => {
@@ -112,7 +122,7 @@ test('the forwarding page writes down where the tab came from before it forwards
 test('a tab Chrome put away and loaded again says once per browser how to keep the site running (Chrome only)', () => {
   const said = [], store = new Map();
   const load = ({ discarded = true, brand = 'Google Chrome' } = {}) => {
-    const p = page('https://slicers.boolean3d.com/bambu/2.09.02.62-5/');
+    const p = page('https://slicers.imprimeai.shop/bambu/2.09.02.62-5/');
     p.window.localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) };
     p.window.document.wasDiscarded = discarded;
     p.window.navigator = { userAgent: 'Mozilla/5.0 Chrome/131', userAgentData: { brands: [{ brand: 'Chromium' }, { brand }] } };
@@ -124,7 +134,7 @@ test('a tab Chrome put away and loaded again says once per browser how to keep t
   assert.equal(said.length, 0, 'not on a normal load, not in Edge');
   load();
   assert.equal(said.length, 1);
-  assert.match(said[0].text, /^Chrome paused this tab to save memory\. .*Memory Saver > Always keep these sites active > Add: boolean3d\.com and slicers\.boolean3d\.com$/);
+  assert.match(said[0].text, /^Chrome paused this tab to save memory\. To keep ImprimeAI Slicer running, .*Memory Saver > Always keep these sites active > Add: slicers\.imprimeai\.shop$/);
   assert.equal(said[0].kind, 'note', 'it stays until closed');
   assert.deepEqual({ ...said[0].link }, { label: 'Got it' });
   assert.ok(store.get('b3d.discardNote'), 'the same key as the site');

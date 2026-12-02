@@ -6,7 +6,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const REPO = 'https://github.com/boolean3d/slicers.wasm';
+export const UPSTREAM_REPO = 'https://github.com/boolean3d/slicers.wasm';
+export const REPO = (process.env.IMPRIMEAI_SLICERS_WASM_REPO || 'https://github.com/imprime-ai/imprime-ai-slicers-wasm').replace(/\/+$/, '');
 
 // Every library built into a copy: what SOURCE.txt calls it, and its licence and copyright notice as published by its
 // makers at that version (licences/notices/<key>.txt), which NOTICES.txt carries in full. Most of these licences (BSD,
@@ -77,19 +78,22 @@ export function licenceText(app) {
 }
 
 // SOURCE.txt: where the Corresponding Source of this exact copy is. rev = the commit of this repository the package was made from.
-export function sourceText(app, version, rev) {
+export function sourceText(app, version, rev, repo = REPO, extraNotes = []) {
   const p = PROGRAMS[app];
-  const at = rev ? REPO + '/tree/' + rev + '/' + p.folder : REPO + '/tree/main/' + p.folder;
+  const baseRepo = String(repo || REPO).replace(/\/+$/, '');
+  const at = rev ? baseRepo + '/tree/' + rev + '/' + p.folder : baseRepo + '/tree/main/' + p.folder;
   return [`${p.name} in a browser tab: where its source is`, '',
-    `This copy: ${p.name}, browser build ${version}. Made by ${p.maker}, changed by Boolean3d to run in a browser tab`,
-    `(our changes are listed below). This browser copy is not made or endorsed by ${p.maker}.`,
+    `This copy: ${p.name}, browser build ${version}. Made by ${p.maker}, ported to a browser tab by Boolean3d (${UPSTREAM_REPO}) and adapted by ImprimeAI (${baseRepo})`,
+    `(changes are listed below). This browser copy is not made or endorsed by ${p.maker}.`,
     'Licence: GNU Affero General Public License 3.0 (LICENSE.txt beside this file).',
     'Whoever receives this copy is owed its Corresponding Source (AGPL-3.0 section 6). It is made of:', '',
     'The program, as published by its makers:', ...p.upstream.map(s => '- ' + s), '',
-    'Our changes and the browser build (patches, build scripts, the browser layer, the page scripts):',
-    `- ${at}`, `- How to build it: ${REPO}/blob/${rev || 'main'}/SOURCE.md and build.sh`,
+    'Browser port, patches, build scripts, browser layer, and page scripts:',
+    `- ${at}`,
+    `- How to build it: ${baseRepo}/blob/${rev || 'main'}/SOURCE.md and build.sh`,
+    `- Upstream browser port: ${UPSTREAM_REPO}`,
     ...(rev ? [`- Repository commit: ${rev}`] : []), '',
-    ...(p.notes ? [...p.notes, ''] : []),
+    ...((p.notes || extraNotes.length) ? [...(p.notes || []), ...extraNotes, ''] : []),
     `Built in with it: ${WX}; ${p.libs.map(k => LIBS[k][0]).join('; ')}.`,
     'Their licences and copyright notices, as their makers publish them: NOTICES.txt beside this file.', '',
     'The toolchain (Emscripten 6.0.10) is used unmodified.',

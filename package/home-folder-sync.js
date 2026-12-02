@@ -203,7 +203,7 @@ var b3dAccountModels = (function () {
 (function () {
   if (typeof Module === 'undefined') return;   // loaded by the tests, not by a slicer page
   var HOME = '/home/web_user';
-  var APP = (location.pathname.split('/')[1] || 'slicer').replace(/[^\w-]/g, '');
+  var APP = ((typeof window !== 'undefined' && window.SLICER_PAGE && window.SLICER_PAGE.app) || location.pathname.split('/')[1] || 'slicer').replace(/[^\w-]/g, '');
   // Not kept: remade at every start (logs), copied from the program's own files (system and printers: the makers'
   // profiles; ota, plugins; hms: the printer error texts, copied from the program's resources when missing), caches, and
   // printer files exported to the computer (G-code), KiCad's demo boards (copied in at every start), and the project folders
@@ -391,6 +391,9 @@ var b3dAccountModels = (function () {
 
   // ── The account ──────────────────────────────────────────────────
   function readLink() {
+    var cloudEnabled = (typeof window !== 'undefined' && window.SLICER_PAGE && window.SLICER_PAGE.cloudSync === true)
+      || (typeof location !== 'undefined' && new URLSearchParams(location.search).get('cloud-sync') === '1');
+    if (!cloudEnabled) return null;
     var KEY = 'b3d-slicer-home';
     try {
       var h = new URLSearchParams(location.hash.slice(1));

@@ -1,5 +1,7 @@
 # Boolean3d printer helper
 
+> **ImprimeAI Note (2026-12-01):** The active local printer agent maintained by ImprimeAI lives in the dedicated fork [`imprime-ai-link`](https://github.com/imprime-ai/imprime-ai-link) (MIT license, derived from `boolean3d/printer-link`). This embedded `helper/` directory is kept for upstream reference with [`helper/LICENSE`](LICENSE) preserved intact.
+
 A small program that runs at home, next to your 3D printers, so a slicer in a browser tab (Bambu Studio, OrcaSlicer,
 PrusaSlicer at slicers.boolean3d.com) and your Boolean3d account can find them, send them prints, show progress and
 the camera, and stop a print. It only calls out: no port to open on your router, no VPN.

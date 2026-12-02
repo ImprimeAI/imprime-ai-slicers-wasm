@@ -95,10 +95,13 @@ for (const app of ['orca', 'anycubic']) test(`${app}: LICENSE.txt and SOURCE.txt
   if (app === 'anycubic') assert.match(lic, /Mulan Permissive Software License/);
   const srcTxt = read(`${app}/9.9-t/SOURCE.txt`);
   assert.match(srcTxt, /browser build 9\.9-t/);
-  assert.match(srcTxt, /github\.com\/boolean3d\/slicers\.wasm\/tree\/abc1234\//);
+  assert.match(srcTxt, /github\.com\/imprime-ai\/imprime-ai-slicers-wasm\/tree\/abc1234\//);
+  assert.match(srcTxt, /Upstream browser port: https:\/\/github\.com\/boolean3d\/slicers\.wasm/);
   assert.match(srcTxt, app === 'orca' ? /OrcaSlicer\/OrcaSlicer/ : /ANYCUBIC-3D\/AnycubicSlicerNext/);
   const page = read(`${app}/9.9-t/index.html`);
   assert.match(page, /"source":"SOURCE\.txt"/);
+  assert.ok(!page.includes('count-slices.js'), 'cloud telemetry scripts are omitted by default');
+  assert.ok(!page.includes('boolean3d-folder.js'), 'cloud folder picker is omitted by default');
   // The libraries' own licences and copyright notices travel with the copy (BSD, MIT, Zlib, Apache and Boost ask for the
   // notice itself in a binary copy); 11-03 every live copy named its libraries but carried none of their notices.
   assert.match(srcTxt, /NOTICES\.txt beside this file/);

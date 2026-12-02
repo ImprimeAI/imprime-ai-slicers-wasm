@@ -12,10 +12,12 @@ if [ -n "$hits" ]; then echo "check-public.sh: not for the public repository:"; 
 # Every commit a push would send (not yet on origin/main) goes public whole: its author and committer must be the
 # repository's public name, and neither its message nor any line it adds may carry the PATTERN above (a file taken out
 # later still sits in the commit that added it).
-PUBLIC_ID='Esteban Pedroza <esteban@boolean3d.com>'
+PUBLIC_ID="${PUBLIC_ID:-${IMPRIMEAI_PUBLIC_ID:-}}"
 if git rev-parse -q --verify origin/main >/dev/null; then
-  bad=$(git log --format='%h %an <%ae> / %cn <%ce>' origin/main..HEAD | grep -v -F "$PUBLIC_ID / $PUBLIC_ID" || true)
-  if [ -n "$bad" ]; then echo "check-public.sh: commits not under '$PUBLIC_ID':"; echo "$bad"; exit 1; fi
+  if [ -n "$PUBLIC_ID" ]; then
+    bad=$(git log --format='%h %an <%ae> / %cn <%ce>' origin/main..HEAD | grep -v -F "$PUBLIC_ID / $PUBLIC_ID" || true)
+    if [ -n "$bad" ]; then echo "check-public.sh: commits not under '$PUBLIC_ID':"; echo "$bad"; exit 1; fi
+  fi
   for c in $(git rev-list origin/main..HEAD); do
     h=$({ git log -1 --format=%B $c; git show --format= -m --first-parent $c -- . ':!check-public.sh' ':!*/shared/net/ca-certificates.crt' | grep '^+'; } \
       | grep -E "$PATTERN" | grep -v -E '/home/(web_user|me)/' || true)

@@ -1,5 +1,7 @@
 # Source of the browser slicers
 
+> **ImprimeAI Fork Notice (2026-12-01):** This repository is the ImprimeAI fork (`imprime-ai-slicers-wasm`) of `boolean3d/slicers.wasm`. See [`IMPRIMEAI_CHANGES.md`](IMPRIMEAI_CHANGES.md) for all modifications applied by ImprimeAI (AGPL-3.0 §5a). All pinned upstream sources and build recipes below are preserved intact.
+
 Whoever receives a browser copy of Bambu Studio, OrcaSlicer or PrusaSlicer from us (the `index.wasm`, `index.js`,
 `index.data` and web pages a browser downloads) is owed its Corresponding Source under the GNU AGPL-3.0.
 This file says what that source is. `build.sh` fetches and builds all of it.

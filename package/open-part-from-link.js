@@ -6,8 +6,8 @@
   if (!url) return;
   var name = (q.get('name') || 'part.3mf').replace(/[^\w .()-]+/g, '_');
   if (!/\.3mf$/i.test(name)) name += '.3mf';
-  // Into the home folder (Boolean3d/), not /tmp: the recent projects list points at it and home-folder-sync.js keeps it.
-  var dir = '/home/web_user/Boolean3d', dest = dir + '/' + name;
+  // Into the home folder (ImprimeAI/), not /tmp: the recent projects list points at it and home-folder-sync.js keeps it.
+  var dir = '/home/web_user/ImprimeAI', dest = dir + '/' + name;
   Module.arguments = [dest];
   var got = fetch(url).then(function (r) { if (!r.ok) throw new Error('the part answered ' + r.status); return r.arrayBuffer(); });
   // The signed address lasts ten minutes: a reload must not ask for it again.

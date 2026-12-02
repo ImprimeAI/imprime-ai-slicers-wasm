@@ -48,11 +48,11 @@ Module.preRun.push(function () {
     addRunDependency('b3d-recent');
     (function copy() {
       if (!FS.analyzePath(src).exists) return setTimeout(copy, 50);
-      FS.mkdirTree('/home/web_user/Boolean3d');
-      FS.writeFile('/home/web_user/Boolean3d/Box.3mf', FS.readFile(src));
+      FS.mkdirTree('/home/web_user/ImprimeAI');
+      FS.writeFile('/home/web_user/ImprimeAI/Box.3mf', FS.readFile(src));
       removeRunDependency('b3d-recent');
     })();
-    conf.recent_projects = { '001': '/home/web_user/Boolean3d/Box.3mf' };
+    conf.recent_projects = { '001': '/home/web_user/ImprimeAI/Box.3mf' };
   }
   FS.writeFile('/home/web_user/.BambuStudio/BambuStudio.conf', JSON.stringify(conf));
 });

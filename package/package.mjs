@@ -33,8 +33,8 @@ import { licenceText, noticesText, sourceText } from './program-sources.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 // Our scripts on every program page, in the order the page loads them (before the program's own script): each is a file of
 // this folder, kept in the program's data file as a start file and loaded by index.html.
-export const PAGE_SCRIPTS = ['claude-line.js', 'credit.js', 'home-folder-sync.js', 'project-folder.js', 'boolean3d-folder.js', 'open-part-from-link.js', 'hand-over.js',
-  'home-bar.js', 'print-anywhere.js', 'count-slices.js'];
+export const PAGE_SCRIPTS = ['credit.js', 'home-folder-sync.js', 'open-part-from-link.js', 'hand-over.js', 'home-bar.js'];
+export const CLOUD_PAGE_SCRIPTS = ['claude-line.js', 'project-folder.js', 'boolean3d-folder.js', 'print-anywhere.js', 'count-slices.js'];
 
 /** The forwarding page's note of where this tab came from (home-bar.js reads it; sessionStorage is this tab's only). */
 export const FWD_NOTE = 'try{sessionStorage.setItem("b3d-from",document.referrer);sessionStorage.setItem("b3d-arrived",String(history.length))}catch(e){}';
@@ -62,7 +62,18 @@ if (!isMainThread) {
 
 async function main() {
   const a = {};
-  for (let i = 2; i < process.argv.length; i += 2) a[process.argv[i].replace(/^--/, '')] = process.argv[i + 1];
+  for (let i = 2; i < process.argv.length; ) {
+    const key = process.argv[i].replace(/^--/, '');
+    if (key === 'with-cloud' && (!process.argv[i + 1] || process.argv[i + 1].startsWith('--'))) {
+      a[key] = 'true';
+      i += 1;
+    } else {
+      a[key] = process.argv[i + 1];
+      i += 2;
+    }
+  }
+  const withCloud = a['with-cloud'] === 'true' || process.env.IMPRIMEAI_SLICERS_CLOUD_SYNC === '1';
+  const activePageScripts = withCloud ? [...PAGE_SCRIPTS, ...CLOUD_PAGE_SCRIPTS] : [...PAGE_SCRIPTS];
   for (const k of ['app', 'src', 'version', 'out']) if (!a[k]) throw new Error('missing --' + k);
   if (!/^[a-z]+$/.test(a.app) || !/^[\w.-]+$/.test(a.version)) throw new Error('bad --app or --version');
   const src = path.resolve(a.src), out = path.resolve(a.out);
@@ -104,7 +115,7 @@ async function main() {
   const pageFile = path.join(stage, 'index.html');
   fs.writeFileSync(pageFile, '');
   add('index.html', pageFile, NEVER);
-  for (const name of PAGE_SCRIPTS) add(name, path.join(HERE, name));
+  for (const name of activePageScripts) add(name, path.join(HERE, name));
   // The loading screen's backdrop (credit.js): a small blurred picture of this program's window, when there is one.
   const backdrop = path.join(HERE, 'backdrops', a.app + '.webp');
   if (fs.existsSync(backdrop)) add('backdrop.webp', backdrop);
@@ -124,7 +135,7 @@ async function main() {
   if (a.start) {
     // Lazy loading: the program's data file keeps the start files only; every other file is its own object, fetched when read.
     const split = splitData(src, PROGRAM, path.resolve(a.start), a.app, a.version,
-      [...PAGE_SCRIPTS, 'files.js', 'install-and-lazy-load.js'], stageFile, stage);
+      [...activePageScripts, 'files.js', 'install-and-lazy-load.js'], stageFile, stage);
     add(PROGRAM + '.js', stageFile(PROGRAM + '.js', upOne(fs.readFileSync(split.js, 'utf8'))));
     add(PROGRAM + '.data', split.data);
     add('files.js', split.listFile);
@@ -149,7 +160,7 @@ async function main() {
   let rev = a['source-rev'];
   if (!rev) try { rev = execFileSync('git', ['-C', HERE, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { rev = ''; }
   add('LICENSE.txt', stageFile('LICENSE.txt', licenceText(a.app)));
-  add('SOURCE.txt', stageFile('SOURCE.txt', sourceText(a.app, a.version, rev)));
+  add('SOURCE.txt', stageFile('SOURCE.txt', sourceText(a.app, a.version, rev, a['source-repo'])));
   add('NOTICES.txt', stageFile('NOTICES.txt', noticesText(a.app)));
   // Installable as an app (slicer-feel-1125): the browser's Install opens the program in a window of its own, without
   // the browser's bar (more height). The manifest and its icons (the tab icon's three layers, never a maker's logo) sit
@@ -250,6 +261,7 @@ async function main() {
   }));
   const data = files.find(f => f.rel === PROGRAM + '.data');
   const page = { app: a.app, program: PROGRAM, version: a.version, source: 'SOURCE.txt', dataRaw: data.raw, dataSent: data.stored,
+    ...(withCloud ? { cloudSync: true } : {}),
     ...(fs.existsSync(backdrop) ? { backdrop: 'backdrop.webp' } : {}) };
   if (fileList) {
     // The whole install, as unpacked and as sent: the install screen counts unpacked bytes and shows the sent size.
@@ -257,7 +269,7 @@ async function main() {
     page.installRaw = inst.reduce((s, f) => s + f.raw, 0); page.installSent = inst.reduce((s, f) => s + (f.stored ?? f.raw), 0);
   }
   const inject = '<script>window.SLICER_PAGE=' + JSON.stringify(page) + '</script>'
-    + PAGE_SCRIPTS.map(name => '<script src=' + name + '></script>').join('') + inject2;
+    + activePageScripts.map(name => '<script src=' + name + '></script>').join('') + inject2;
   // With an install (install-and-lazy-load.js) the page does not load the program's script itself: install-and-lazy-load.js does, once the program is in the browser.
   const pageHtml = fileList ? html.replace(tag + '</script>', inject) : html.replace(tag, inject + tag);
   if (pageHtml.split('</head>').length !== 2) throw new Error(PROGRAM + '.html: no single "</head>"');
@@ -289,7 +301,7 @@ async function main() {
   fs.rmSync(stage, { recursive: true, force: true });
 
   const sum = (pick) => files.filter(pick).reduce((s, f) => s + f.stored, 0);
-  const first = sum(f => ['index.html', ...PAGE_SCRIPTS, 'backdrop.webp', 'files.js', 'install-and-lazy-load.js', PROGRAM + '.js', PROGRAM + '.wasm', PROGRAM + '.data',
+  const first = sum(f => ['index.html', ...activePageScripts, 'backdrop.webp', 'files.js', 'install-and-lazy-load.js', PROGRAM + '.js', PROGRAM + '.wasm', PROGRAM + '.data',
     'wxwebview-sw.js'].includes(f.rel));
   console.log(`${a.app} ${a.version}: ${files.length} files, ${(sum(() => true) / 1e6).toFixed(1)} MB stored, `
     + `first visit ${(first / 1e6).toFixed(1)} MB (raw ${(files.filter(f => !f.rel.startsWith('resources/')).reduce((s, f) => s + f.raw, 0) / 1e6).toFixed(1)} MB)`);

@@ -40,7 +40,9 @@
 
   var hubParam = q.get('hub');
   if (hubParam && /^https?:\/\/[^/]+\/?$/.test(hubParam)) set(HUB_KEY, hubParam.replace(/\/*$/, '/'));
-  var HUB = get(HUB_KEY) || 'https://boolean3d.com/';
+  var HUB = get(HUB_KEY)
+    || (window.SLICER_PAGE && window.SLICER_PAGE.hub)
+    || ((typeof location !== 'undefined' && location.origin && location.origin !== 'null') ? location.origin + '/' : 'https://imprimeai.shop/');
 
   // The corner: as tall as the programs' top bar, dark like it (Bambu Studio, Orca), and its own dark piece over a
   // light menu bar (PrusaSlicer, KiCad), so it reads on both.
@@ -71,9 +73,12 @@
   ['mousedown', 'mouseup', 'mousemove', 'click', 'dblclick', 'wheel', 'touchstart', 'touchend', 'touchmove', 'contextmenu'].forEach(function (t) {
     bar.addEventListener(t, function (e) { e.stopPropagation(); });
   });
+  var embedded = false;
+  try { embedded = typeof window !== 'undefined' && !!window.top && window.top !== window; } catch (e) { embedded = true; }
   var home = document.createElement('a');
   home.className = 'home'; home.href = HUB;
   home.title = 'Home'; home.setAttribute('aria-label', 'Home'); home.setAttribute('data-testid', 'b3d-bar-home');
+  if (embedded) home.style.display = 'none';
   // Back to the site's page this tab left, when it came from the site (see the top).
   var FROM_KEY = 'b3d-from', ARRIVED_KEY = 'b3d-arrived';
   function session(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
@@ -157,7 +162,7 @@
     offer = o;
     if (!o) { upd.style.display = 'none'; return; }
     updWords.textContent = o.step === 'making' ? o.name + ' v' + o.number + ' is being made…'
-      : o.step === 'not_made' ? o.name + ' v' + o.number + ' could not be made: open it in Boolean3d and save it again'
+      : o.step === 'not_made' ? o.name + ' v' + o.number + ' could not be made: open it in ImprimeAI and save it again'
       : o.step === 'fetching' ? 'Fetching ' + o.name + ' version ' + o.number + '…'
       : o.step === 'reload' ? o.name + ' version ' + o.number + ' is ready: right-click the part, Reload from disk'
       : o.name + ' has a newer version (v' + o.number + ')';
@@ -222,9 +227,10 @@
   // how to keep the site running (Chrome's own list of sites it never puts away). Once per browser, ever; Chrome only
   // (Edge has its own "sleeping tabs"). The same words and key as the site's (js/ui/discardNote.js).
   var DISCARD_KEY = 'b3d.discardNote';
-  var DISCARD_NOTE = 'Chrome paused this tab to save memory. To keep Boolean3d running, add it to Chrome\'s '
+  var HOST_NAME = (typeof location !== 'undefined' && location.hostname) || 'imprimeai.shop';
+  var DISCARD_NOTE = 'Chrome paused this tab to save memory. To keep ImprimeAI Slicer running, add it to Chrome\'s '
     + '"Always keep these sites active": Settings > Performance > Memory Saver > Always keep these sites active > '
-    + 'Add: boolean3d.com and slicers.boolean3d.com';
+    + 'Add: ' + HOST_NAME;
   function isChrome() {
     var brands = navigator.userAgentData && navigator.userAgentData.brands;
     if (Array.isArray(brands)) return brands.some(function (b) { return b.brand === 'Google Chrome'; });

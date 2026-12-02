@@ -273,8 +273,8 @@ orca_gui_patch(libslic3r_gui slic3r/GUI/GLShadersManager.cpp
 orca_gui_patch(libslic3r_gui slic3r/Utils/Http.cpp
     FIND "	::curl_easy_setopt(curl, CURLOPT_USERAGENT, SLIC3R_APP_NAME \"/\" SLIC3R_VERSION);"
     REPLACE "#ifdef __EMSCRIPTEN__
-	// not Bambu Studio's own name: this is Boolean3d's browser build of it
-	::curl_easy_setopt(curl, CURLOPT_USERAGENT, \"Boolean3d-browser-build/\" SLIC3R_VERSION);
+	// not Bambu Studio's own name: this is ImprimeAI's browser build of it
+	::curl_easy_setopt(curl, CURLOPT_USERAGENT, \"ImprimeAI-browser-build/\" SLIC3R_VERSION);
 #else
 	::curl_easy_setopt(curl, CURLOPT_USERAGENT, SLIC3R_APP_NAME \"/\" SLIC3R_VERSION);
 #endif // __EMSCRIPTEN__"

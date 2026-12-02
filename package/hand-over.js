@@ -11,9 +11,9 @@
 // Any page may post here: the address is only ever one that page could have opened in a tab itself, of this program.
 (function () {
   if (typeof Module === 'undefined') return;   // loaded by the tests, not by a program page
-  var APP = (location.pathname.split('/')[1] || 'tool').replace(/[^\w-]/g, '');
+  var APP = ((window.SLICER_PAGE && window.SLICER_PAGE.app) || location.pathname.split('/')[1] || 'tool').replace(/[^\w-]/g, '');
   try { window.name = 'b3d-slicer-' + APP; } catch (e) { /* never */ }
-  var DIR = '/home/web_user/Boolean3d';
+  var DIR = '/home/web_user/ImprimeAI';
   var wait = function (ms) { return new Promise(function (go) { setTimeout(go, ms); }); };
 
   // The program answering its door (still starting: asked again, for up to 90 s).

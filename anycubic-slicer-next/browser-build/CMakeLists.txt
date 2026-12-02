@@ -338,8 +338,8 @@ orca_gui_patch(libslic3r_gui slic3r/Utils/Http.cpp
     FIND "  ::curl_easy_setopt(curl, CURLOPT_USERAGENT,
                      SLIC3R_APP_NAME \"/\" SoftFever_VERSION);"
     REPLACE "#ifdef __EMSCRIPTEN__
-  // not Anycubic's own name: this is Boolean3d's browser build of it
-  ::curl_easy_setopt(curl, CURLOPT_USERAGENT, \"Boolean3d-browser-build/\" SoftFever_VERSION);
+  // not Anycubic's own name: this is ImprimeAI's browser build of it
+  ::curl_easy_setopt(curl, CURLOPT_USERAGENT, \"ImprimeAI-browser-build/\" SoftFever_VERSION);
 #else
   ::curl_easy_setopt(curl, CURLOPT_USERAGENT,
                      SLIC3R_APP_NAME \"/\" SoftFever_VERSION);

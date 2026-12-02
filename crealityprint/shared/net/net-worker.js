@@ -243,8 +243,8 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
     // ?helper-downloads=/<path>/ points at a copy on this page's own site (a test copy); only a path on this site, so a
     // link can never send a person's download elsewhere.
     const DOWNLOADS = (function () {
-      const d = new URLSearchParams(location.search).get('helper-downloads');
-      return d && /^\/[^\/\\]/.test(d) ? location.origin + d.replace(/\/?$/, '/') : 'https://slicers.boolean3d.com/helper/latest/';
+      const d = new URLSearchParams(location.search).get('helper-downloads') || (window.SLICER_PAGE && window.SLICER_PAGE.helperDownloads);
+      return d && /^\/[^\/\\]/.test(d) ? location.origin + d.replace(/\/?$/, '/') : 'https://github.com/imprime-ai/imprime-ai-link/releases/latest/download/';
     })();
     const SYSTEMS = [
       ['win-x64', 'Windows'], ['darwin-arm64', 'Mac (Apple silicon)'], ['darwin-x64', 'Mac (Intel)'],
@@ -260,12 +260,12 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
     // browser has linked to the helper before (the person said yes then; the browser remembers it).
     let personAsked = false;
     try { personAsked = localStorage.getItem('b3d-lan-linked') === '1'; } catch (e) {}
-    if (new URLSearchParams(location.search).get('bridge')) personAsked = true; // an address naming Printer Link: their own setup
+    if (new URLSearchParams(location.search).get('bridge')) personAsked = true; // an address naming ImprimeAI Link: their own setup
     if (token()) personAsked = true; // paired before: the person gave the browser's permission then
     let parked = null; // the program's background request (Bambu: its printer search), sent once the person asks
     const background = (m) => { if (typeof m !== 'string' || !o.background) return false; try { return o.background(JSON.parse(m)); } catch (e) { return false; } };
-    let opened = false;   // the link opened at least once (Printer Link is there)
-    let helper = null;    // {id, name, version, paired} from Printer Link's hello answer
+    let opened = false;   // the link opened at least once (ImprimeAI Link is there)
+    let helper = null;    // {id, name, version, paired} from ImprimeAI Link's hello answer
     let wants = false;    // the person asked for a printer (connect, Connect by IP, send, print): the box may show
     let failedOnce = false; // the line closed before it ever opened: nothing answers at its address
     function token() { try { return localStorage.getItem(TOKEN) || ''; } catch (e) { return ''; } }
@@ -274,12 +274,8 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       if (!t) return url;
       try { const u = new URL(url, location.href); u.searchParams.set('token', t); return u.href; } catch (e) { return url; }
     }
-    // ACCOUNT CHECK: opening and slicing need no account; reaching your own printer does, on the public
-    // host only (boolean3d.com and its subdomains; ?b3d-account-check=1 turns it on elsewhere, for walks). Signed in =
-    // the page holds the Slicers page's account key (localStorage 'b3d-slicer-home', home-folder-sync.js readLink). Without it
-    // the page never links to the helper: a printer request is answered at once with the reason, and a small box offers
-    // the Slicers page (in a new tab, so the plate stays).
-    const accountCheck = /(^|\.)boolean3d\.com$/.test(location.hostname) || new URLSearchParams(location.search).get('b3d-account-check') === '1';
+    // Opening, slicing and connecting a LAN printer require no third-party account.
+    const accountCheck = new URLSearchParams(location.search).get('b3d-account-check') === '1';
     function signedIn() {
       try { const l = JSON.parse(localStorage.getItem('b3d-slicer-home') || 'null'); return !!(l && l.key && /^https?:\/\//.test(l.door || '')); }
       catch (e) { return false; }
@@ -320,16 +316,8 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       window.addEventListener('keydown', key, true);
       window.addEventListener('pointerdown', press, true);
     }
-    const SIGN_IN = 'Sign in to Boolean3d to connect your printer';
-    // SIGNING IN FROM HERE: "Sign in" opens the site's Slicers page as #/slicers?back=1 in a new tab, this tab as its
-    // opener. Signed in there (or once the person signs in), that page posts this browser's key here as a message and
-    // closes itself (js/share/SlicersPage.js backToSlicer); the key is kept as the Slicers page's link would have left it
-    // (home-folder-sync.js readLink: localStorage 'b3d-slicer-home') and what the person asked for goes on. Pinned both ways:
-    // the site posts to the slicer host's origin only, and this page takes the key from the site's origin only (on the
-    // public host always https://boolean3d.com; elsewhere ?b3d-site= names the test site, for walks). No second slicer
-    // tab, no landing on My files.
-    const SITE = /(^|\.)boolean3d\.com$/.test(location.hostname) ? 'https://boolean3d.com'
-      : (new URLSearchParams(location.search).get('b3d-site') || 'https://boolean3d.com').replace(/\/+$/, '');
+    const SIGN_IN = 'Sign in to ImprimeAI to connect your printer';
+    const SITE = (new URLSearchParams(location.search).get('b3d-site') || location.origin || 'https://imprimeai.shop').replace(/\/+$/, '');
     let signInWanted = false;
     window.addEventListener('message', function (e) {
       if (e.origin !== SITE || e.source === window) return;
@@ -376,15 +364,15 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
     // person's words: 1 download (one button, their system picked; the others behind "Other systems"), 2 open it (the page
     // keeps looking and links by itself), 3 the printers the helper found (pick one in the program's printer list, type
     // its access code). Never at start-up by itself.
-    // LINKED BY ITSELF (farm-helper/bambu-home/pairing.mjs 2b): the download is saved under a one-time secret this page
-    // makes (boolean3d-helper-<secret>.exe: the link's download name, so the address fetched carries no secret and no
+    // LINKED BY ITSELF (farm-helper/bambu-home/pairing.mjs): the download is saved under a one-time secret this page
+    // makes (imprime-ai-link-<secret>.exe: the link's download name, so the address fetched carries no secret and no
     // server sees it); the helper finds it in its own name and this page's line pairs with it. The secret stays in this
     // browser (localStorage 'b3d-helper-secret', per origin) until it pairs. Where that cannot work (a download from
     // another address, a renamed file, the helper on another computer) the helper's 6-letter code is the way.
     const SECRET = 'b3d-helper-secret';
     const SECRET_LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // pairing.mjs CODE_LETTERS
-    const SOURCE = 'https://github.com/boolean3d/slicers.wasm/tree/main/helper';
-    const found = new Map();   // dev_id -> {name, model, ip}: printers Printer Link heard (paired lines only)
+    const SOURCE = 'https://github.com/imprime-ai/imprime-ai-link';
+    const found = new Map();   // dev_id -> {name, model, ip}: printers ImprimeAI Link heard (paired lines only)
     let hbox = null, hstep = null, hparts = null, hideAt = null, looking = null;
     function secret() { try { return localStorage.getItem(SECRET) || ''; } catch (e) { return ''; } }
     function newSecret() {
@@ -402,7 +390,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       return 'win-x64';
     }
     // Windows gets the program itself (one click runs it); the others a zip (Mac and Linux keep its run permission).
-    const fileOf = function (system) { return 'boolean3d-helper-' + system + (system === 'win-x64' ? '.exe' : '.zip'); };
+    const fileOf = function (system) { return 'imprime-ai-link-' + system + (system === 'win-x64' ? '.exe' : '.zip'); };
     const css = {
       box: 'position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:2147483000;width:min(460px,calc(100vw - 32px));' +
         'padding:16px 18px;background:#fff;color:#222;border:1px solid #ccc;border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.18);' +
@@ -444,13 +432,13 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       const wrap = el('div');
       if (hint) wrap.appendChild(el('p', 'margin:8px 0 4px', hint));
       const row = el('div', 'display:flex;gap:8px;align-items:center;margin-top:6px');
-      const input = el('input', css.input); input.placeholder = 'Code from Printer Link'; input.maxLength = 7; input.autocapitalize = 'characters'; input.spellcheck = false;
+      const input = el('input', css.input); input.placeholder = 'Code from ImprimeAI Link'; input.maxLength = 7; input.autocapitalize = 'characters'; input.spellcheck = false;
       const go = el('button', css.button, 'Pair');
       const status = el('p', css.muted);
       const pairNow = function () {
         const code = (input.value || '').toUpperCase().replace(/[\s-]/g, '');
-        if (code.length < 6) { status.textContent = 'The code is 6 letters and digits, as Printer Link shows it.'; return; }
-        if (!ws || ws.readyState !== 1) { status.textContent = 'Printer Link is not reachable yet. Is it open? This page looks for it at ' + url + '.'; open(); return; }
+        if (code.length < 6) { status.textContent = 'The code is 6 letters and digits, as ImprimeAI Link shows it.'; return; }
+        if (!ws || ws.readyState !== 1) { status.textContent = 'ImprimeAI Link is not reachable yet. Is it open? This page looks for it at ' + url + '.'; open(); return; }
         status.textContent = 'Pairing…'; go.disabled = true;
         ws.send(JSON.stringify({ op: 'pair', code: code, name: browserName() }));
       };
@@ -484,15 +472,15 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       })(0);
     }
     checkLna();
-    const LNA_ASK = 'Chrome will ask to let this page talk to Printer Link on this computer: press Allow.';
+    const LNA_ASK = 'Chrome will ask to let this page talk to ImprimeAI Link on this computer: press Allow.';
     // "Search my network" (the helper knocks on the printer port at this computer's own network's addresses) and the
     // printer's address, typed (the helper asks that one address only). The printers found come in the list as heard ones do.
     function searchRow() {
       const wrap = el('div', 'margin-top:10px;padding-top:8px;border-top:1px solid #eee');
-      wrap.appendChild(el('p', 'margin:0 0 4px', 'Not showing up? Printer Link can look for it.'));
+      wrap.appendChild(el('p', 'margin:0 0 4px', 'Not showing up? ImprimeAI Link can look for it.'));
       const b = el('button', css.button, 'Search my network');
       wrap.appendChild(b);
-      wrap.appendChild(el('p', css.muted, 'Printer Link asks each address on your network whether it is a printer. It takes about 20 seconds.'));
+      wrap.appendChild(el('p', css.muted, 'ImprimeAI Link asks each address on your network whether it is a printer. It takes about 20 seconds.'));
       wrap.appendChild(el('p', 'margin:10px 0 0', 'Or type the printer\'s address (on its screen, under its network settings):'));
       const row = el('div', 'display:flex;gap:8px;align-items:center;margin-top:6px');
       const input = el('input', css.input.replace('text-transform:uppercase;', '')); input.placeholder = '192.168.1.50'; input.inputMode = 'decimal'; input.spellcheck = false;
@@ -501,7 +489,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       const status = el('p', css.muted);
       wrap.append(row, status);
       const ask = function (ip) {
-        if (!ws || ws.readyState !== 1) { status.textContent = 'Printer Link is not reachable. Is it still open?'; return; }
+        if (!ws || ws.readyState !== 1) { status.textContent = 'ImprimeAI Link is not reachable. Is it still open?'; return; }
         if (ip !== null && !/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) { status.textContent = 'An address looks like 192.168.1.50.'; return; }
         status.textContent = ip ? 'Asking ' + ip + '…' : 'Searching your network…'; b.disabled = go.disabled = true;
         ws.send(JSON.stringify(Object.assign({ op: 'search', id: ++searchId }, ip ? { ip: ip } : {})));
@@ -512,7 +500,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       keepKeys(input);
       wrap.done = function (r) {
         b.disabled = go.disabled = false;
-        if (!r.ok) status.textContent = r.error || 'Printer Link could not search. Is it the newest one? Download it again.';
+        if (!r.ok) status.textContent = r.error || 'ImprimeAI Link could not search. Is it the newest one? Download it again.';
         else if (!r.found) status.textContent = r.ip ? 'No printer answered at ' + r.ip + '. Is it on, in LAN-only mode, at that address?' : 'No printer answered. Is it on, in LAN-only mode, and on the same network as this computer?';
       };
       searchBox = wrap;
@@ -529,8 +517,8 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       const named = SYSTEMS.find(function (s) { return s[0] === system; })[1];
       if (step === 'download') {
         add(progress(1));
-        add(el('p', 'margin:8px 0 0', 'Your printer is on your own network, and a web page cannot reach it by itself. A small Boolean3d program, Printer Link, does that from this computer.'));
-        const a = add(el('a', css.big, 'Download Printer Link for ' + named));
+        add(el('p', 'margin:8px 0 0', 'Your printer is on your own network, and a web page cannot reach it by itself. A small open-source ImprimeAI program, ImprimeAI Link, does that from this computer.'));
+        const a = add(el('a', css.big, 'Download ImprimeAI Link for ' + named));
         a.href = DOWNLOADS + fileOf(system); a.rel = 'noopener';
         a.onclick = function () { downloaded(system, a); };
         const src = add(el('a', 'display:block;text-align:center;font-size:13px;color:#2563eb;margin:2px 0 8px', 'Read the code'));
@@ -546,46 +534,46 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
           list.appendChild(o);
         });
         others.append(more, list);
-        add(el('p', css.muted, 'Printer Link talks to your printer and to this page only.'));
+        add(el('p', css.muted, 'ImprimeAI Link talks to your printer and to this page only.'));
       } else if (step === 'open') {
         add(progress(2));
         const how = {
-          'win-x64': 'Open Printer Link from your downloads (the browser\'s download list). Windows may say it protected your PC: choose More info, then Run anyway.',
-          'darwin-arm64': 'Open the zip from your downloads, then the boolean3d-helper inside it. The first time, right-click it and choose Open.',
-          'darwin-x64': 'Open the zip from your downloads, then the boolean3d-helper inside it. The first time, right-click it and choose Open.',
-        }[hbox.system || system] || 'Unzip it and run boolean3d-helper in a terminal.';
+          'win-x64': 'Open ImprimeAI Link from your downloads (the browser\'s download list). Windows may say it protected your PC: choose More info, then Run anyway.',
+          'darwin-arm64': 'Open the zip from your downloads, then imprime-ai-link inside it. The first time, right-click it and choose Open.',
+          'darwin-x64': 'Open the zip from your downloads, then imprime-ai-link inside it. The first time, right-click it and choose Open.',
+        }[hbox.system || system] || 'Unzip it and run imprime-ai-link in a terminal.';
         add(el('p', 'margin:8px 0 0', how));
-        add(el('p', 'margin:10px 0 0;font-weight:600', 'Looking for Printer Link…'));
+        add(el('p', 'margin:10px 0 0;font-weight:600', 'Looking for ImprimeAI Link…'));
         add(el('p', css.muted, 'This page links to it by itself as soon as it runs. Keep this tab open.'));
         if (lna === 'prompt') add(el('p', 'margin:8px 0 0;font-weight:600', LNA_ASK));
         const other = add(el('p', css.muted));
-        const b = el('button', css.small, 'Printer Link is on another computer, or shows a code');
-        b.onclick = function () { other.remove(); codeBox = add(codeRow('Type the code Printer Link shows (in its window, or at http://localhost:8770 on that computer).')); };
+        const b = el('button', css.small, 'ImprimeAI Link is on another computer, or shows a code');
+        b.onclick = function () { other.remove(); codeBox = add(codeRow('Type the code ImprimeAI Link shows (in its window, or at http://localhost:8771 on that computer).')); };
         other.appendChild(b);
       } else if (step === 'linking') {
         add(progress(2));
-        add(el('p', 'margin:10px 0 0;font-weight:600', 'Found Printer Link' + (helper && helper.name ? ' on ' + helper.name : '') + '. Linking…'));
+        add(el('p', 'margin:10px 0 0;font-weight:600', 'Found ImprimeAI Link' + (helper && helper.name ? ' on ' + helper.name : '') + '. Linking…'));
       } else if (step === 'blocked') {
         add(progress(2));
-        add(el('p', 'margin:8px 0 0;font-weight:600;color:#b45309', 'Chrome is blocking this page from talking to Printer Link on this computer.'));
+        add(el('p', 'margin:8px 0 0;font-weight:600;color:#b45309', 'Chrome is blocking this page from talking to ImprimeAI Link on this computer.'));
         add(el('p', 'margin:6px 0 0', 'To allow it: click the icon left of the address bar, then Site settings, and set Local network access to Allow. Then reload this page.'));
       } else if (step === 'code') {
         add(progress(2));
         if (lna === 'prompt') add(el('p', 'margin:8px 0 0;font-weight:600', LNA_ASK));
-        codeBox = add(codeRow('Printer Link is running' + (helper && helper.name ? ' on ' + helper.name : '') + '. Type the code it shows (in its window, or at http://localhost:8770 on that computer).'));
+        codeBox = add(codeRow('ImprimeAI Link is running' + (helper && helper.name ? ' on ' + helper.name : '') + '. Type the code it shows (in its window, or at http://localhost:8771 on that computer).'));
       } else if (step === 'allow' || step === 'allowing') {
         add(el('p', 'margin:8px 0 0;font-weight:600', 'Let this slicer control your printer?'));
         add(el('p', 'margin:6px 0 0', 'That is moving the head, heating, the light and its settings. Printing, pausing and stopping a print need no yes.'));
         if (typeof why === 'string') add(el('p', css.muted, why));
         const row = add(el('div', 'display:flex;gap:8px;align-items:center;margin-top:10px'));
-        const yes = el('button', css.button, step === 'allowing' ? 'Asking Printer Link…' : 'Yes, let it'); yes.disabled = step === 'allowing';
+        const yes = el('button', css.button, step === 'allowing' ? 'Asking ImprimeAI Link…' : 'Yes, let it'); yes.disabled = step === 'allowing';
         const no = el('button', css.small, 'Not now');
-        yes.onclick = function () { if (!ws || ws.readyState !== 1) { showHelperBox('allow', 'Printer Link is not reachable. Is it still open?'); return; } ws.send(JSON.stringify({ op: 'allow', what: 'control' })); showHelperBox('allowing'); };
+        yes.onclick = function () { if (!ws || ws.readyState !== 1) { showHelperBox('allow', 'ImprimeAI Link is not reachable. Is it still open?'); return; } ws.send(JSON.stringify({ op: 'allow', what: 'control' })); showHelperBox('allowing'); };
         no.onclick = function () { hbox.remove(); hstep = null; };
         row.append(yes, no);
       } else if (step === 'printers') {
         add(progress(3));
-        add(el('p', 'margin:8px 0 0;color:#00ae42;font-weight:600', 'Linked with Printer Link' + (helper && helper.name ? ' on ' + helper.name : '') + '.'));
+        add(el('p', 'margin:8px 0 0;color:#00ae42;font-weight:600', 'Linked with ImprimeAI Link' + (helper && helper.name ? ' on ' + helper.name : '') + '.'));
         if (!found.size) {
           if (o.looking) {
             add(el('p', 'margin:8px 0 0;font-weight:600', 'Looking for printers on your network…'));
@@ -610,7 +598,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
     // A download link was clicked: save the file under this browser's one-time secret (a link's download name is kept
     // only for an address of this page's own site; elsewhere the file keeps its plain name and the code is the way).
     function downloaded(system, a) {
-      a.download = 'boolean3d-helper-' + (secret() || newSecret()) + (system === 'win-x64' ? '.exe' : '.zip');
+      a.download = 'imprime-ai-link-' + (secret() || newSecret()) + (system === 'win-x64' ? '.exe' : '.zip');
       hbox.system = system;
       personAsked = true;
       setTimeout(function () { showHelperBox('open'); open(); }, 300);
@@ -641,7 +629,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       if (r.ev === 'helper') {
         helper = r;
         if (r.paired) { if (boxUp() && hstep !== 'printers') hbox.remove(); return true; }
-        if (secret() && r.bySecret) {   // Printer Link this browser downloaded: link by itself
+        if (secret() && r.bySecret) {   // ImprimeAI Link this browser downloaded: link by itself
           if (boxUp() || wants) showHelperBox('linking');
           ws.send(JSON.stringify({ op: 'pair', code: secret(), name: browserName(), by: 'download' }));
         } else if (boxUp() || wants) showHelperBox('code');
@@ -655,7 +643,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       if (r.ev === 'needs') { if (r.what === 'control' && hstep !== 'allowing') showHelperBox('allow'); return true; }
       if (r.ev === 'allowed') {
         if (r.ok) { if (boxUp() && (hstep === 'allow' || hstep === 'allowing')) { hbox.remove(); hstep = null; } }
-        else if (hstep === 'allowing') showHelperBox('allow', r.error || 'Printer Link could not keep that. Is it the newest one?');
+        else if (hstep === 'allowing') showHelperBox('allow', r.error || 'ImprimeAI Link could not keep that. Is it the newest one?');
         return true;
       }
       if (r.ev === 'paired') {
@@ -671,7 +659,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
           // the download's secret did not take (used, or this is another helper): the code
           try { localStorage.removeItem(SECRET); } catch (e) {}
           showHelperBox('code');
-        } else if (codeBox) codeBox.wrong(r.error || 'That is not the code Printer Link shows.');
+        } else if (codeBox) codeBox.wrong(r.error || 'That is not the code ImprimeAI Link shows.');
         return true;
       }
       // printers the helper heard: listed in the box, and delivered to the program as always
@@ -692,9 +680,9 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
       if (!r || (o.quiet && o.quiet(r))) return;
       wants = true;
       // Not linked yet is not "not there": the line may still be opening (the program asks for its last printer the
-      // moment it starts, through a relay or a helper that is running). The box offers Printer Link only once the line
+      // moment it starts, through a relay or a helper that is running). The box offers ImprimeAI Link only once the line
       // failed to open (onclose below), never while the program is still starting (reported 11-25: it offered "Download
-      // Printer Link" while it loaded).
+      // ImprimeAI Link" while it loaded).
       if (!opened && failedOnce) showHelperBox(secret() ? 'open' : 'download');
       else if (helper && !helper.paired && hstep !== 'linking') showHelperBox('code');
     }

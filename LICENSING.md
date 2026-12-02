@@ -1,5 +1,7 @@
 # Which licence covers which file
 
+> **ImprimeAI Fork Notice (2026-12-01):** This is the ImprimeAI fork (`imprime-ai-slicers-wasm`) based on `boolean3d/slicers.wasm`. All original licences (`LICENSE`, `LICENSES/*`, `package/licences/*`, `helper/LICENSE`) and copyright attributions are preserved unchanged. ImprimeAI modifications carry dated notices in [`IMPRIMEAI_CHANGES.md`](IMPRIMEAI_CHANGES.md) under the same licence terms of each touched file (`AGPL-3.0-or-later` for `package/`, `*/shared/`, and `*/browser-build/`).
+
 | Path | Whose | Licence |
 |---|---|---|
 | `*/browser-build/` (CMake, build scripts, start-up scripts, `stand-ins/`, `stand-in-headers-*/`, `printer-link/`, `presets-bundle/`, `script-door/`, `prusaslicer-source-edits.cmake`) | Boolean3d | AGPL-3.0-or-later (`LICENSE`): built into Bambu Studio / OrcaSlicer / PrusaSlicer |
