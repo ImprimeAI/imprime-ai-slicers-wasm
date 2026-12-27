@@ -9,11 +9,20 @@
 #if wxUSE_WEBVIEW && defined(__WXWASM__)
 
 #include "wx/wasm/webview_wasm.h"
+#include "wx/private/webview.h"
+
+// (z62) wx 3.3
+wxWebViewConfiguration wxWebViewFactoryWasm::CreateConfiguration()
+{
+    return wxWebViewConfiguration(wxWebViewBackendWasm, new wxWebViewConfigurationImpl);
+}
 #include "wx/toplevel.h"
 
 #include <emscripten.h>
 #include <cstdlib>
 #include <map>
+#include <algorithm>
+#include <vector>
 #include <functional>
 
 void wxWasmQueueInput(std::function<void()> handler);
@@ -103,6 +112,14 @@ extern "C" EMSCRIPTEN_KEEPALIVE void wxwv_message(int id, char *handler, char *m
 // wxWebViewWasm
 // ----------------------------------------------------------------------------
 
+// (z58) what the program set before Create (no frame yet): sent when the frame is made
+struct wxWebViewWasmEarly
+{
+    wxString userAgent;
+    std::vector<wxString> handlers, scripts;
+};
+static std::map<const wxWebViewWasm *, wxWebViewWasmEarly> gs_early;
+
 bool wxWebViewWasm::Create(wxWindow* parent, wxWindowID id, const wxString& url,
                            const wxPoint& pos, const wxSize& size, long style,
                            const wxString& name)
@@ -118,6 +135,18 @@ bool wxWebViewWasm::Create(wxWindow* parent, wxWindowID id, const wxString& url,
     gs_views[m_elementId] = this;
     wxpage_wv_setup();
     wxpage_wv_create(m_elementId, tlw->GetCSSId());
+    // (z58) settings made before Create
+    auto early = gs_early.find(this);
+    if ( early != gs_early.end() )
+    {
+        if ( !early->second.userAgent.empty() )
+            wxpage_wv_user_agent(m_elementId, early->second.userAgent.utf8_str());
+        for ( const wxString& h : early->second.handlers )
+            wxpage_wv_handler(m_elementId, h.utf8_str(), 1);
+        for ( const wxString& js : early->second.scripts )
+            wxpage_wv_user_script(m_elementId, js.utf8_str());
+        gs_early.erase(early);
+    }
     SyncElement();
 
     if ( !url.empty() && url != wxASCII_STR(wxWebViewDefaultURLStr) )
@@ -127,6 +156,7 @@ bool wxWebViewWasm::Create(wxWindow* parent, wxWindowID id, const wxString& url,
 
 wxWebViewWasm::~wxWebViewWasm()
 {
+    gs_early.erase(this);   // (z58)
     if (m_elementId)
     {
         gs_views.erase(m_elementId);
@@ -189,6 +219,8 @@ void wxWebViewWasm::Navigate(const wxString& url, bool record)
     }
     m_url = url;
     m_busy = true;
+    if ( !m_elementId )   // (z58) no frame
+        return;
     wxpage_wv_load(m_elementId, url.utf8_str(), m_httpUser.utf8_str(), m_httpPassword.utf8_str());
 }
 
@@ -230,17 +262,23 @@ void wxWebViewWasm::LoadURL(const wxString& url)
 void wxWebViewWasm::DoSetPage(const wxString& html, const wxString& WXUNUSED(baseUrl))
 {
     m_busy = true;
+    if ( !m_elementId )   // (z58) no frame
+        return;
     wxpage_wv_set_html(m_elementId, html.utf8_str());
 }
 
 void wxWebViewWasm::Reload(wxWebViewReloadFlags WXUNUSED(flags))
 {
+    if ( !m_elementId )   // (z58) no frame
+        return;
     m_busy = true;
     wxpage_wv_reload(m_elementId);
 }
 
 bool wxWebViewWasm::RunScript(const wxString& javascript, wxString* output) const
 {
+    if ( !m_elementId )   // (z58) no frame, no page
+        return false;
     char *result = wxpage_wv_run(m_elementId, javascript.utf8_str(), output != nullptr);
     if (!result)
         return false;
@@ -250,32 +288,66 @@ bool wxWebViewWasm::RunScript(const wxString& javascript, wxString* output) cons
     return true;
 }
 
+// (z60) run now, answer with the result event, as the other ports do
+void wxWebViewWasm::RunScriptAsync(const wxString& javascript, void* clientData) const
+{
+    wxString output;
+    const bool ok = RunScript(javascript, &output);
+    SendScriptResult(clientData, ok, output);
+}
+
 bool wxWebViewWasm::AddScriptMessageHandler(const wxString& name)
 {
+    if ( !m_elementId )   // (z58) no frame yet
+    {
+        gs_early[this].handlers.push_back(name);
+        return true;
+    }
     wxpage_wv_handler(m_elementId, name.utf8_str(), 1);
     return true;
 }
 
 bool wxWebViewWasm::RemoveScriptMessageHandler(const wxString& name)
 {
+    if ( !m_elementId )   // (z58) no frame yet
+    {
+        std::vector<wxString>& h = gs_early[this].handlers;
+        h.erase(std::remove(h.begin(), h.end(), name), h.end());
+        return true;
+    }
     wxpage_wv_handler(m_elementId, name.utf8_str(), 0);
     return true;
 }
 
 bool wxWebViewWasm::SetUserAgent(const wxString& userAgent)
 {
+    if ( !m_elementId )   // (z58) no frame yet
+    {
+        gs_early[this].userAgent = userAgent;
+        return true;
+    }
     wxpage_wv_user_agent(m_elementId, userAgent.utf8_str());
     return true;
 }
 
 bool wxWebViewWasm::AddUserScript(const wxString& javascript, wxWebViewUserScriptInjectionTime WXUNUSED(injectionTime))
 {
+    if ( !m_elementId )   // (z58) no frame yet
+    {
+        gs_early[this].scripts.push_back(javascript);
+        return true;
+    }
     wxpage_wv_user_script(m_elementId, javascript.utf8_str());
     return true;
 }
 
 void wxWebViewWasm::RemoveAllUserScripts()
 {
+    if ( !m_elementId )   // (z58) no frame yet
+    {
+        gs_early[this].scripts.clear();
+        return;
+    }
     wxpage_wv_user_script(m_elementId, NULL);
 }
 

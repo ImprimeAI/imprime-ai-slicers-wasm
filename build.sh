@@ -64,7 +64,7 @@ run() { docker run --rm ${BUILD_CAP:-} -e JOBS=$JOBS "$@" -v "$W":/w -w /w $IMAG
 
 # Sources, at their pins, with this repository's changes.
 # stamp: what a tree was made from (a pin and the patches to it); aside: a tree set aside as <dir>.old
-stamp() { { echo "$1"; [ -e "$2" ] && find "$2" -type f | sort | xargs cat; } 2>/dev/null | sha256sum | cut -c1-16; }
+stamp() { { echo "$1"; [ ! -e "$2" ] || find "$2" -type f | sort | xargs cat; } 2>/dev/null | sha256sum | cut -c1-16; }
 aside() { CMD="[ ! -e /w/$1 ] || { rm -rf /w/$1.old; mv /w/$1 /w/$1.old; }"; run; }
 # A fresh copy (the container sees only /w); removed in the container, since earlier runs leave its files in there.
 CMD="rm -rf /w/browser-port"; run
@@ -188,6 +188,6 @@ elif [ $APP = creality ]; then
 else
   RES="ln -sfn ../$SRC_DIR/resources /w/bgui/resources"
 fi
-CMD="bash /w/browser-port/browser-build/build-slicer.sh && $RES && cp /w/browser-port/wxwidgets-web/js/wxwebview-sw.js /w/bgui/"
+CMD="bash /w/browser-port/browser-build/build-slicer.sh | tee /w/bgui.run.log && grep -q BUILD-OK /w/bgui.run.log && $RES && cp /w/browser-port/wxwidgets-web/js/wxwebview-sw.js /w/bgui/"
 run -e TARGETS=$TARGET -v "$W/occt/prefix-7.6.0":/occt:ro
 echo "built: $W/bgui/$PROG.html"

@@ -23,6 +23,8 @@ JI=/w/ow/jpeg-only; rm -rf $JI; mkdir -p $JI/include $JI/lib
 for h in jpeglib.h jconfig.h jmorecfg.h jerror.h; do ln -s /w/ow/prefix-mt/include/$h $JI/include/$h; done
 ln -s /w/ow/prefix-mt/lib/libjpeg.a $JI/lib/libjpeg.a
 export CFLAGS="$FL" CXXFLAGS="$FL" LDFLAGS="$FL -sERROR_ON_UNDEFINED_SYMBOLS=0 -L$JI/lib" CPPFLAGS="-I$JI/include"
+# wx's own expat has its own, older config.sub, which knows no emscripten: the tree's (patched) one
+cp -f ../${SRCTREE}/config.sub ../${SRCTREE}/src/expat/expat/conftools/config.sub
 emconfigure ../${SRCTREE}/configure --host=emscripten --prefix=${PFX} --with-cxx=17 --enable-universal \
   --disable-shared --disable-richtext --without-libtiff --disable-xlocale \
   --with-libpng=builtin --with-zlib=sys --with-libjpeg=sys --with-expat=builtin --enable-xrc --with-regex=builtin \

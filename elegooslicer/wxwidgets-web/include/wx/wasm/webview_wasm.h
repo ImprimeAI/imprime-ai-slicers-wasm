@@ -49,6 +49,7 @@ public:
     void RegisterHandler(wxSharedPtr<wxWebViewHandler> WXUNUSED(handler)) wxOVERRIDE {}
     void Reload(wxWebViewReloadFlags flags = wxWEBVIEW_RELOAD_DEFAULT) wxOVERRIDE;
     bool RunScript(const wxString& javascript, wxString* output = NULL) const wxOVERRIDE;
+    void RunScriptAsync(const wxString& javascript, void* clientData = NULL) const wxOVERRIDE;   // (z60)
     bool AddScriptMessageHandler(const wxString& name) wxOVERRIDE;
     bool RemoveScriptMessageHandler(const wxString& name) wxOVERRIDE;
     bool AddUserScript(const wxString& javascript,
@@ -122,6 +123,8 @@ public:
                               const wxSize& size = wxDefaultSize, long style = 0,
                               const wxString& name = wxASCII_STR(wxWebViewNameStr)) wxOVERRIDE
     { return new wxWebViewWasm(parent, id, url, pos, size, style, name); }
+    // (z62) wx 3.3: the browser keeps the page data itself, nothing to configure
+    virtual wxWebViewConfiguration CreateConfiguration() override;
 };
 
 #endif // wxUSE_WEBVIEW && __WXWASM__
