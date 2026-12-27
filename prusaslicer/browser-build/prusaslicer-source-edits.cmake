@@ -523,3 +523,24 @@ extern "C" bool load_step_internal]==]
         load_step_fn = &load_step_internal;]==] REPLACE [==[#elif __APPLE__ || __EMSCRIPTEN__
         load_step_fn = &load_step_internal;]==])
 endif ()
+
+# Preset repositories: reaching preset-repo-api.prusa3d.com takes the page host's relay (shared/net/relay.mjs). A host that
+# serves plain files has none, and each start of the wizard waited out five tries (45 s) and showed an error. The profiles
+# in resources/ are the ones of this release, so the wizard goes straight to them, as it did after the error.
+orca_gui_patch(libslic3r_gui slic3r/Utils/PresetUpdaterWrapper.cpp
+    FIND [==[    if (m_modal_thread.joinable()) {
+        // instead of canceling, we do not proceed with wizard sync]==]
+    REPLACE [==[#ifdef __EMSCRIPTEN__
+    return false;
+#endif
+    if (m_modal_thread.joinable()) {
+        // instead of canceling, we do not proceed with wizard sync]==]
+    FIND [==[    cancel_worker_thread();
+    m_ui_status->reset(PresetUpdaterUIStatus::PresetUpdaterRetryPolicy::PURP_NO_RETRY);
+    VendorMap vendors_copy = preset_bundle->vendors;]==]
+    REPLACE [==[#ifdef __EMSCRIPTEN__
+    return;
+#endif
+    cancel_worker_thread();
+    m_ui_status->reset(PresetUpdaterUIStatus::PresetUpdaterRetryPolicy::PURP_NO_RETRY);
+    VendorMap vendors_copy = preset_bundle->vendors;]==])
