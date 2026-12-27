@@ -3,7 +3,7 @@
 > Fork mantido pela **ImprimeAI** baseado no projeto [`boolean3d/slicers.wasm`](https://github.com/boolean3d/slicers.wasm), sob **GNU AGPL-3.0-or-later** e licenças aplicáveis descritas em [`LICENSING.md`](LICENSING.md) e [`SOURCE.md`](SOURCE.md).
 >
 > - Modificações realizadas pela ImprimeAI estão registradas com data em [`IMPRIMEAI_CHANGES.md`](IMPRIMEAI_CHANGES.md) (AGPL-3.0 §5a).
-> - Na ImprimeAI, o sync de nuvem/telemetria Boolean3d fica **desativado por padrão**, e o modal da aba *Device* integra-se diretamente com o agente local [**ImprimeAI Link**](https://github.com/imprime-ai/imprime-ai-link) (`imprime-ai-link`, licença MIT).
+> - Na ImprimeAI, o sync de nuvem/telemetria Boolean3d fica **desativado por padrão**, e o modal da aba *Device* integra-se diretamente com o agente local [**ImprimeAI Link**](https://github.com/ImprimeAI/imprime-ai-link) (`imprime-ai-link`, licença MIT).
 > - Os nomes dos fatiadores originais (`Bambu Studio`, `OrcaSlicer`, `PrusaSlicer`, `Snapmaker Orca`, `Anycubic Slicer Next`, `ElegooSlicer`, `Creality Print`, `KiCad`) são mantidos estritamente de forma nominativa, sem endosso oficial nem logotipos proprietários dos fabricantes.
 
 ---

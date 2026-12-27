@@ -244,7 +244,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
     // link can never send a person's download elsewhere.
     const DOWNLOADS = (function () {
       const d = new URLSearchParams(location.search).get('helper-downloads') || (window.SLICER_PAGE && window.SLICER_PAGE.helperDownloads);
-      return d && /^\/[^\/\\]/.test(d) ? location.origin + d.replace(/\/?$/, '/') : 'https://github.com/imprime-ai/imprime-ai-link/releases/latest/download/';
+      return d && /^\/[^\/\\]/.test(d) ? location.origin + d.replace(/\/?$/, '/') : 'https://github.com/ImprimeAI/imprime-ai-link/releases/latest/download/';
     })();
     const SYSTEMS = [
       ['win-x64', 'Windows'], ['darwin-arm64', 'Mac (Apple silicon)'], ['darwin-x64', 'Mac (Intel)'],
@@ -371,7 +371,7 @@ var B3DHelper = (typeof document === 'undefined' || (typeof ENVIRONMENT_IS_PTHRE
     // another address, a renamed file, the helper on another computer) the helper's 6-letter code is the way.
     const SECRET = 'b3d-helper-secret';
     const SECRET_LETTERS = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';   // pairing.mjs CODE_LETTERS
-    const SOURCE = 'https://github.com/imprime-ai/imprime-ai-link';
+    const SOURCE = 'https://github.com/ImprimeAI/imprime-ai-link';
     const found = new Map();   // dev_id -> {name, model, ip}: printers ImprimeAI Link heard (paired lines only)
     let hbox = null, hstep = null, hparts = null, hideAt = null, looking = null;
     function secret() { try { return localStorage.getItem(SECRET) || ''; } catch (e) { return ''; } }
