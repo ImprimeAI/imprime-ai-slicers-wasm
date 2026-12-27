@@ -1,4 +1,4 @@
-# TEST ONLY: headers of elegoo-link 46c7b814 (the commit Elegoo v1.5.3.5 fetched), no library yet.
+# elegoo-link (LAN and cloud printer connections) cannot run in a web page. Only ElegooLink.cpp includes its headers, and
+# stand-ins/elegoo_link_none.cpp replaces that file, so an empty target is all the program's CMake needs.
 add_library(elegoolink::elegoolink INTERFACE IMPORTED)
-set_target_properties(elegoolink::elegoolink PROPERTIES INTERFACE_INCLUDE_DIRECTORIES "/w/el/include")
 set(elegoolink_FOUND TRUE)
