@@ -96,7 +96,7 @@ if [ -d $SRC_DIR ] && [ "$(cat $SRC_DIR.stamp 2>/dev/null)" != "$SRC_STAMP" ]; t
 if [ -d $ENG_DIR ] && [ $APP != prusa ] && [ "$(cat $ENG_DIR.stamp 2>/dev/null)" != "$ENG_STAMP" ]; then echo "engine: $ENG_DIR is not today's; set aside"; aside $ENG_DIR; aside ${OUT%%/*}; fi
 if [ ! -d $SRC_DIR ]; then
   at $SRC_URL $SRC_TAG $SRC_DIR
-  if [ -d "$HERE/$FOLDER/patches/$SRC_PATCH" ]; then
+  if [ -n "$SRC_PATCH" ] && [ -d "$HERE/$FOLDER/patches/$SRC_PATCH" ]; then
     # a series: one patch per file, applied in the order of its "series" file; the first that no longer applies stops the build by name
     while read -r p; do
       git -C $SRC_DIR apply --whitespace=nowarn "$HERE/$FOLDER/patches/$SRC_PATCH/$p" ||
