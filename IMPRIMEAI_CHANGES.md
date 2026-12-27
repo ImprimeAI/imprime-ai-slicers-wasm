@@ -23,7 +23,7 @@ Prominent notice under GNU Affero General Public License v3.0 (AGPL-3.0 §5(a)) 
    - Documented in `helper/README.md` that ImprimeAI's actively maintained local printer helper fork lives at `imprime-ai-link` (MIT).
    - Updated `check-public.sh` to only enforce `PUBLIC_ID` when explicitly provided while retaining all secret/path leak checks.
 2. **Packager & Browser Runtime Scripts (`package/`):**
-   - `package/program-sources.mjs`: updated `REPO` default to `https://github.com/imprime-ai/imprime-ai-slicers-wasm` (overridable via `IMPRIMEAI_SLICERS_WASM_REPO` / `--source-repo`) and preserved full attribution (`boolean3d/slicers.wasm` → ImprimeAI) in generated `SOURCE.txt`.
+   - `package/program-sources.mjs`: updated `REPO` default to `https://github.com/ImprimeAI/imprime-ai-slicers-wasm` (overridable via `IMPRIMEAI_SLICERS_WASM_REPO` / `--source-repo`) and preserved full attribution (`boolean3d/slicers.wasm` → ImprimeAI) in generated `SOURCE.txt`.
    - `package/credit.js`: preserved nominal slicer names and non-endorsement disclaimers while displaying ImprimeAI hosting attribution alongside `SOURCE.txt` and `LICENSE.txt` links.
    - `package/home-bar.js`: replaced default `https://boolean3d.com/` fallback and `DISCARD_NOTE` domains with origin/ImprimeAI defaults, hid the corner Home link automatically when embedded in an `<iframe>`, and updated part-reload notice wording.
    - `package/home-folder-sync.js`: disabled Boolean3d cloud sync by default unless explicitly opted in (`SLICER_PAGE.cloudSync === true` or `?cloud-sync=1`), preserving IndexedDB local persistence and LAN bridge persistence (`keepBridge()`), and used `SLICER_PAGE.app` when isolating IndexedDB stores.

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const UPSTREAM_REPO = 'https://github.com/boolean3d/slicers.wasm';
-export const REPO = (process.env.IMPRIMEAI_SLICERS_WASM_REPO || 'https://github.com/imprime-ai/imprime-ai-slicers-wasm').replace(/\/+$/, '');
+export const REPO = (process.env.IMPRIMEAI_SLICERS_WASM_REPO || 'https://github.com/ImprimeAI/imprime-ai-slicers-wasm').replace(/\/+$/, '');
 
 // Every library built into a copy: what SOURCE.txt calls it, and its licence and copyright notice as published by its
 // makers at that version (licences/notices/<key>.txt), which NOTICES.txt carries in full. Most of these licences (BSD,

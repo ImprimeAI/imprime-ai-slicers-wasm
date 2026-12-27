@@ -95,7 +95,7 @@ for (const app of ['orca', 'anycubic']) test(`${app}: LICENSE.txt and SOURCE.txt
   if (app === 'anycubic') assert.match(lic, /Mulan Permissive Software License/);
   const srcTxt = read(`${app}/9.9-t/SOURCE.txt`);
   assert.match(srcTxt, /browser build 9\.9-t/);
-  assert.match(srcTxt, /github\.com\/imprime-ai\/imprime-ai-slicers-wasm\/tree\/abc1234\//);
+  assert.match(srcTxt, /github\.com\/ImprimeAI\/imprime-ai-slicers-wasm\/tree\/abc1234\//);
   assert.match(srcTxt, /Upstream browser port: https:\/\/github\.com\/boolean3d\/slicers\.wasm/);
   assert.match(srcTxt, app === 'orca' ? /OrcaSlicer\/OrcaSlicer/ : /ANYCUBIC-3D\/AnycubicSlicerNext/);
   const page = read(`${app}/9.9-t/index.html`);
